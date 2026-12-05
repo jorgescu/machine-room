@@ -650,3 +650,10 @@ footer div {
     scroll-behavior: auto;
   }
 }
+
+#spatial a { color: #a6f1c7; }
+#spatial summary { cursor: pointer; }
+@media (max-width: 650px) {
+  .control, .control select { min-width: 0; max-width: 100%; }
+  #accesses { flex: 1 1 auto; width: 100%; }
+}
