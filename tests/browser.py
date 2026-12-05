@@ -18,6 +18,13 @@ def inspect(page, url, evidence, screenshot=False):
     page.set_viewport_size({"width":1440,"height":1080})
     page.goto(url)
     expect(page.locator("#opTitle")).to_have_text("ADD R0, R1")
+    page.locator("#spatial summary").click()
+    expect(page.locator("#map text[data-active=true]").filter(has_text="ALU")).to_be_visible()
+    with page.expect_download() as download:
+        page.locator("#exportFrames").click()
+    record = json.loads(download.value.path().read_bytes())
+    assert record["frames"][record["index"]]["event"]["op"] == "ADD"
+    page.locator("#spatial summary").click()
     compared = 0
     fixtures = json.loads((PROJECT/"fixtures/golden.json").read_bytes())
     for name in fixtures:

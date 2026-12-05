@@ -1,3 +1,4 @@
+import {spatial} from "./spatial.ts";
 import { assemble } from "../../packages/machine-core/assembler.ts";
 import { execute } from "../../packages/machine-core/step.ts";
 import { hex, decode } from "../../packages/machine-core/isa.ts";
@@ -227,6 +228,11 @@ function listing() {
       ),
   );
 }
+by("exportFrames").onclick = () => {
+  const url=URL.createObjectURL(new Blob([JSON.stringify({frames,program,index})],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download="reed.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+};
 function drawCPU() {
   const f = frames[index],
     s = f.state,
@@ -254,6 +260,7 @@ function drawCPU() {
   );
   text("pcChip", "PC 0x" + hex(s.pc));
   datapath(e?.route ?? []);
+  spatial(by("map"), e?.route ?? []);
   text(
     "aluCaption",
     e?.alu ? "ALU RESULT" : e?.memory ? "MEMORY ACCESS" : "CONTROL",
