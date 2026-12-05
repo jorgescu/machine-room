@@ -1,0 +1,10 @@
+MOV R0, 9
+STORE [0], R0
+LOAD R1, [1]
+LOAD R1, [2]
+LOAD R1, [3]
+LOAD R1, [0]
+LOAD R1, [1]
+LOAD R1, [2]
+LOAD R1, [3]
+HALT

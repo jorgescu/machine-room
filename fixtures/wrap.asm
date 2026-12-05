@@ -1,0 +1,7 @@
+MOV R0, 0
+MOV R1, 1
+SUB R0, R1
+ADD R0, R1
+JZ done
+MOV R2, 99
+done: HALT

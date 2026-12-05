@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+proof/
+__pycache__/
+
+# Local verification outputs
+/.ci-output/
+/release-bundle/

@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#122728" />
+    <title>Machine Room · Systems workbench</title>
+    <style>
+      /*STYLE*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="top wrap">
+        <a
+          class="brand"
+          href="#cpu"
+          aria-label="Machine Room, instruction workbench"
+          ><span class="chip" aria-hidden="true">M</span>Machine Room</a
+        >
+        <nav aria-label="Workbenches">
+          <button data-tab="cpu" aria-pressed="true">Processor</button
+          ><button data-tab="cache" aria-pressed="false">Cache</button
+          ><button data-tab="threads" aria-pressed="false">Threads</button>
+        </nav>
+        <button id="guideBtn" class="guide">Field guide</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <p class="kicker" id="sectionLabel">COMPUTER ARCHITECTURE</p>
+          <h1 id="pageTitle">Instruction workbench</h1>
+          <p id="subtitle">
+            Follow one instruction from its encoded word to the state it
+            changes.
+          </p>
+        </div>
+        <div class="model">
+          <span class="signal" aria-hidden="true"></span> Reed-8 simulator
+        </div>
+      </div>
+      <section id="cpuView" aria-label="Processor simulator">
+        <div class="toolbar">
+          <div class="control">
+            <label for="preset">Program</label
+            ><select id="preset"></select>
+          </div>
+          <div class="buttons">
+            <button id="reset">Reset</button><button id="back">Back</button
+            ><button id="step" class="accent">Step</button
+            ><button id="play">Play</button
+            ><button id="finish">Run to end</button>
+          </div>
+        </div>
+        <div class="cpuGrid">
+          <section class="card listing">
+            <div class="sectionHead">
+              <h2>Program listing</h2>
+              <button id="edit" class="little">Edit source</button>
+            </div>
+            <div
+              id="sourceRows"
+              class="rows"
+              tabindex="0"
+              aria-label="Instruction listing"
+            ></div>
+            <div class="listingFoot">
+              <span id="programSize"></span><span>16-bit words</span>
+            </div>
+          </section>
+          <section class="scope">
+            <div class="scopeHead">
+              <div>
+                <div class="scopeKicker">PROCESSOR / DATAPATH</div>
+                <h2 id="opTitle"></h2>
+              </div>
+              <div id="pcChip"></div>
+            </div>
+            <div id="graph"></div>
+            <div class="liveRow">
+              <span id="aluCaption"></span><strong id="aluReadout"></strong>
+            </div>
+            <p id="reason"></p>
+          </section>
+        </div>
+        <div id="editor" class="card" hidden>
+          <div class="sectionHead">
+            <h2><label for="sourceInput">Assembly editor</label></h2>
+            <button id="closeEdit">Close</button>
+          </div>
+          <textarea
+            id="sourceInput"
+            spellcheck="false"
+            maxlength="4096"
+          ></textarea>
+          <div class="editActions">
+            <button id="assemble" class="accent">Assemble &amp; reset</button
+            ><button id="share">Create share link</button
+            ><span id="editorMsg" role="status"></span>
+          </div>
+          <input hidden id="shareUrl" aria-label="Share URL" readonly />
+        </div>
+        <div class="scrub">
+          <strong id="position"></strong
+          ><label class="sr" for="cursor">Execution step</label
+          ><input id="cursor" type="range" min="0" value="0" step="1" /><span
+            class="state"
+            id="status"
+            role="status"
+          ></span>
+        </div>
+        <div class="registerGrid">
+          <section class="card">
+            <div class="sectionHead">
+              <h2>Register file</h2>
+              <span class="meta">HEX / DEC</span>
+            </div>
+            <div id="regs" class="registers"></div>
+            <div class="flags" id="flags"></div>
+          </section>
+          <section class="card">
+            <div class="sectionHead">
+              <h2>Data memory</h2>
+              <label class="meta"
+                >PAGE
+                <select id="memPage" aria-label="Memory page">
+                  <option value="0">00–0F</option>
+                  <option value="16">10–1F</option>
+                  <option value="32">20–2F</option>
+                  <option value="48">30–3F</option>
+                </select></label
+              >
+            </div>
+            <div id="memory" class="mem"></div>
+          </section>
+        </div>
+        <div class="card more">
+          <details>
+            <summary>Instruction fields and source mapping</summary>
+            <p id="fields" class="mono"></p>
+            <p id="mapping"></p>
+          </details>
+          <details>
+            <summary>Execution log</summary>
+            <ol id="cpuLog"></ol>
+          </details>
+        </div>
+      </section>
+      <section id="cacheView" hidden aria-label="Cache simulator">
+        <div class="toolbar">
+          <div class="control">
+            <label for="accesses">Access sequence</label
+            ><select id="accesses">
+              <option value="local">Adjacent bytes</option>
+              <option value="conflict">Conflicting blocks</option>
+              <option value="cpu">Current CPU program (full run)</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="nLines">Cache lines</label
+            ><select id="nLines">
+              <option>1</option>
+              <option>2</option>
+              <option selected>4</option>
+              <option>8</option>
+            </select>
+          </div>
+          <div class="control rangeBox">
+            <label for="block"
+              >Bytes per line <output id="blockVal">1</output></label
+            ><input type="range" id="block" min="0" max="3" value="0" />
+          </div>
+        </div>
+        <div class="subgrid">
+          <section class="scope">
+            <div class="scopeKicker">DIRECT-MAPPED CACHE</div>
+            <h2 id="cacheTitle">Address lookup</h2>
+            <div class="addressParts" id="addressParts"></div>
+            <p id="cacheReason"></p>
+            <div id="cacheSequence"></div>
+          </section>
+          <section class="card">
+            <div class="sectionHead">
+              <h2>Cache contents</h2>
+              <span class="meta" id="cacheShape"></span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Line</th>
+                  <th>Tag</th>
+                  <th>Block range</th>
+                </tr>
+              </thead>
+              <tbody id="cacheRows"></tbody>
+            </table>
+          </section>
+        </div>
+        <div class="scrub">
+          <strong id="cachePos"></strong
+          ><label class="sr" for="cacheCursor">Cache access step</label
+          ><input type="range" id="cacheCursor" min="0" /><span
+            id="cacheTotals"
+            class="state"
+          ></span>
+        </div>
+        <div class="card more">
+          <details>
+            <summary>Cache reference and access log</summary>
+            <p>
+              Every data read and write allocates its block on a miss. Each line
+              stores one tag. Instruction fetches are excluded.
+            </p>
+            <ol id="cacheLog"></ol>
+          </details>
+        </div>
+      </section>
+      <section id="threadsView" hidden aria-label="Thread scheduler">
+        <div class="toolbar">
+          <div class="control">
+            <label for="threadMode">Experiment</label
+            ><select id="threadMode">
+              <option value="race">Lost update</option>
+              <option value="mutex">Protected counter</option>
+              <option value="deadlock">Circular wait</option>
+            </select>
+          </div>
+          <div class="buttons">
+            <button id="threadReset">Reset</button
+            ><button id="schedA">Schedule A</button
+            ><button id="schedB">Schedule B</button
+            ><button id="witness" class="accent">Run example</button>
+          </div>
+        </div>
+        <div class="subgrid">
+          <section class="scope">
+            <div class="scopeKicker">SEQUENTIAL CONSISTENCY</div>
+            <h2 id="threadTitle">Interleaving</h2>
+            <div class="threadGrid" id="threadGrid"></div>
+            <div id="waitGraph"></div>
+            <p id="threadReason"></p>
+          </section>
+          <section class="card">
+            <div class="sectionHead">
+              <h2>Schedule log</h2>
+              <span class="meta" id="eventN"></span>
+            </div>
+            <ol id="threadLog"></ol>
+          </section>
+        </div>
+        <div class="card more">
+          <h2 id="threadInsight"></h2>
+          <p id="threadExplain"></p>
+        </div>
+      </section>
+      <dialog id="guide">
+        <div class="sectionHead">
+          <h2>Field guide</h2>
+          <button id="closeGuide">Close</button>
+        </div>
+        <p>
+          Reed-8 is a teaching ISA with four 8-bit registers and 64 bytes of
+          data memory. Each step retires one instruction. The datapath
+          highlights logical transfers. It models neither x86 nor physical
+          timing.
+        </p>
+        <h3>Reading a frame</h3>
+        <p>
+          The highlighted line produced the displayed state. PC points to the
+          next instruction, or stays on HALT. Step advances one frame. Back and
+          the slider restore a prior frame. In the processor tab use the left
+          and right arrow keys outside form controls.
+        </p>
+        <h3>Try a comparison</h3>
+        <p>
+          In Cache, move Bytes per line from one to four with Adjacent bytes
+          selected. In Threads, run Lost update and Protected counter and
+          compare the final shared value.
+        </p>
+        <button id="downloadSource">Download simulator source</button>
+      </dialog>
+      <p id="notice" role="status" class="notice"></p>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Machine Room</span
+        ><span>Instruction set reference · Reed-8 v1</span>
+      </div>
+    </footer>
+    <script>
+      /*APP*/
+    </script>
+  </body>
+</html>

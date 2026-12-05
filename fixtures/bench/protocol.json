@@ -1,0 +1,12 @@
+{
+  "project": "machine-room",
+  "seed": 1313,
+  "inputs": [
+    "fixtures/golden.json",
+    "fixtures/triangle.asm",
+    "tests/reference.py"
+  ],
+  "warmup": 12,
+  "blocks": 35,
+  "batch": 20
+}

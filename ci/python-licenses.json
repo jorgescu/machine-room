@@ -1,0 +1,22 @@
+{
+  "pkg:pypi/greenlet@3.5.6": {
+    "label": "MIT AND PSF-2.0",
+    "metadata_sha256": "c7dc3bdf600092ea1294ae9fac80198bb2b463943668f410f5174c16a4761d74",
+    "url": "https://pypi.org/pypi/greenlet/3.5.6/json"
+  },
+  "pkg:pypi/playwright@1.62.0": {
+    "label": "Apache-2.0",
+    "metadata_sha256": "e8ad61cb091ef356af5b57343aaa69847faf2e6c3a99c9626e3f88eb52a55598",
+    "url": "https://pypi.org/pypi/playwright/1.62.0/json"
+  },
+  "pkg:pypi/pyee@13.0.1": {
+    "label": "MIT License",
+    "metadata_sha256": "2201b29128aa03bf53f6e807f5efa42f9e6157e26c5f19cc4af7dda4ad4c5276",
+    "url": "https://pypi.org/pypi/pyee/13.0.1/json"
+  },
+  "pkg:pypi/typing-extensions@4.16.0": {
+    "label": "PSF-2.0",
+    "metadata_sha256": "2140da00d62dde967f52d0be0ae28444f1d6a3fe603f52c83c23988c32122d5a",
+    "url": "https://pypi.org/pypi/typing-extensions/4.16.0/json"
+  }
+}
