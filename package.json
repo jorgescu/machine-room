@@ -11,7 +11,11 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs && python3 tests/reference.py",
     "bench": "node tests/bench.mjs",
-    "cli": "node scripts/cli.mjs"
+    "cli": "node scripts/cli.mjs",
+    "fuzz": "python tests/fuzz.py --count 10000",
+    "fuzz:ci": "python tests/fuzz.py --count 500 --max-seconds 120",
+    "gen:isa": "node scripts/gen-isa-doc.mjs",
+    "experiments": "node scripts/experiments.mjs"
   },
   "devDependencies": {
     "esbuild": "0.25.12",

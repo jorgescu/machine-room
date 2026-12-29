@@ -2,7 +2,11 @@ import {spatial} from "./spatial.ts";
 import { assemble } from "../../packages/machine-core/assembler.ts";
 import { execute } from "../../packages/machine-core/step.ts";
 import { hex, decode } from "../../packages/machine-core/isa.ts";
-import { simulateCache } from "../../packages/machine-core/cache.ts";
+import { ISA_TABLE } from "../../packages/machine-core/isa-table.ts";
+import {
+  simulateCache,
+  type CacheAccess,
+} from "../../packages/machine-core/cache.ts";
 import {
   advance,
   enumerateRace,
@@ -400,9 +404,49 @@ function load(src: string, id: string) {
 const cacheSamples: Record<string, number[]> = {
   local: [0, 1, 2, 3, 0, 1, 2, 3],
   conflict: [0, 16, 0, 16, 1, 17, 1, 17],
+  cycle: [0, 1, 0, 2, 0],
 };
-let cacheAt = 8;
+let cacheAt = 8,
+  cacheMax = 0;
+function cacheConfig(side: "A" | "B") {
+  const suffix = side === "B" ? "B" : "";
+  return {
+    lines: Number(sel("nLines").value),
+    block: 2 ** Number(range("block").value),
+    assoc: Number(sel("assoc" + suffix).value),
+    policy: sel("policy" + suffix).value as "lru" | "fifo",
+  };
+}
+function cacheSummary(trace: CacheAccess[], at: number) {
+  const rows = trace.slice(0, at),
+    hits = rows.filter((r) => r.hit).length,
+    classes = { compulsory: 0, conflict: 0, capacity: 0 };
+  for (const r of rows) if (r.missClass) classes[r.missClass] += 1;
+  return {
+    hits,
+    misses: rows.length - hits,
+    rate: rows.length ? (100 * hits) / rows.length : 0,
+    classes,
+  };
+}
+function cacheDescribe(cfg: ReturnType<typeof cacheConfig>) {
+  return (
+    cfg.lines +
+    (cfg.lines === 1 ? " line · " : " lines · ") +
+    (cfg.assoc === 1 ? "direct-mapped" : cfg.assoc + "-way") +
+    " · " +
+    cfg.policy.toUpperCase()
+  );
+}
 function updateCache(reset = false) {
+  // The two caches share the line count. Keep both inputs valid before
+  // simulating either, including when a user reduces the number of lines.
+  const lines = Number(sel("nLines").value);
+  for (const id of ["assoc", "assocB"]) {
+    const ways = sel(id);
+    if (Number(ways.value) > lines) ways.value = String(lines);
+    for (const option of ways.options) option.disabled = Number(option.value) > lines;
+  }
   const kind = sel("accesses").value,
     addresses =
       kind === "cpu"
@@ -410,16 +454,25 @@ function updateCache(reset = false) {
             f.event?.memory ? [f.event.memory.address] : [],
           )
         : cacheSamples[kind];
-  const lines = Number(sel("nLines").value),
-    block = 2 ** Number(range("block").value),
-    trace = simulateCache(addresses, { lines, block });
+  const cfgA = cacheConfig("A"),
+    cfgB = cacheConfig("B"),
+    trace = simulateCache(addresses, cfgA),
+    traceB = simulateCache(addresses, cfgB);
+  cacheMax = trace.length;
   cacheAt = reset ? trace.length : Math.min(cacheAt, trace.length);
-  const e = trace[cacheAt - 1];
+  const e = trace[cacheAt - 1],
+    eB = traceB[cacheAt - 1];
   range("cacheCursor").max = String(trace.length);
   range("cacheCursor").value = String(cacheAt);
   range("cacheCursor").disabled = !trace.length;
-  text("blockVal", block);
-  text("cacheShape", lines + " × " + block + " B");
+  text("blockVal", cfgA.block);
+  text("cacheShape", cacheDescribe(cfgA));
+  text(
+    "cacheKicker",
+    cfgA.assoc === 1
+      ? "DIRECT-MAPPED CACHE"
+      : cfgA.assoc + "-WAY SET-ASSOCIATIVE CACHE",
+  );
   text(
     "cacheTitle",
     e
@@ -427,21 +480,20 @@ function updateCache(reset = false) {
       : "Empty cache",
   );
   text("cachePos", "Access " + cacheAt + " / " + trace.length);
-  const hits = trace.slice(0, cacheAt).filter((x) => x.hit).length;
-  const misses = cacheAt - hits;
+  const sum = cacheSummary(trace, cacheAt);
   text(
     "cacheTotals",
-    hits +
-      (hits === 1 ? " hit" : " hits") +
+    sum.hits +
+      (sum.hits === 1 ? " hit" : " hits") +
       " · " +
-      misses +
-      (misses === 1 ? " miss" : " misses"),
+      sum.misses +
+      (sum.misses === 1 ? " miss" : " misses"),
   );
   by("addressParts").replaceChildren(
     ...[
       ["Tag", e?.tag],
-      ["Line", e?.index],
-      ["Offset", e ? e.address % block : undefined],
+      [cfgA.assoc === 1 ? "Line" : "Set", e?.index],
+      ["Offset", e ? e.address % cfgA.block : undefined],
     ].map(([k, v]) => {
       const n = el("div", "");
       n.append(
@@ -456,14 +508,27 @@ function updateCache(reset = false) {
     e
       ? "Block " +
           e.blockNumber +
-          " maps to line " +
-          e.index +
-          ". " +
+          " maps to set " +
+          e.set +
           (e.hit
-            ? "The stored tag matches."
+            ? ", way " + e.way + ". The stored tag matches."
             : e.evicted === null
-              ? "The line was empty."
-              : "Tag " + e.evicted + " was replaced by " + e.tag + ".")
+              ? ", way " + e.way + ". The way was empty."
+              : ". Tag " +
+                e.evicted +
+                " in way " +
+                e.evictedWay +
+                " (block " +
+                e.evictedBlock +
+                ") was replaced by tag " +
+                e.tag +
+                " in way " +
+                e.way +
+                ".") +
+          (e.missClass ? " Miss class: " + e.missClass + "." : "") +
+          (e.policyInduced
+            ? " The opposite replacement policy would have hit here."
+            : "")
       : trace.length
         ? "No access has been applied."
         : "The current program makes no data accesses.",
@@ -475,26 +540,111 @@ function updateCache(reset = false) {
         el(
           "span",
           hex(r.address),
-          "seq" + (Math.max(0, cacheAt - 12) + j === cacheAt - 1 ? " sel" : ""),
+          "seq" +
+            (r.hit ? " hit" : " miss") +
+            (Math.max(0, cacheAt - 12) + j === cacheAt - 1 ? " sel" : ""),
         ),
       ),
   );
-  by("cacheRows").replaceChildren(
-    ...Array.from({ length: lines }, (_, i) => {
-      const tag = e?.tags[i] ?? null,
-        n = el("tr", "", e?.index === i ? "changed" : "");
-      const start = tag === null ? 0 : (tag * lines + i) * block;
-      n.append(
-        el("td", String(i)),
-        el("td", tag === null ? "—" : String(tag)),
+  const ways = by("cacheWays");
+  ways.replaceChildren();
+  if (e)
+    for (let s = 0; s < e.wayTags.length; s++) {
+      const row = el("div", "", "setRow" + (s === e.set ? " focused" : ""));
+      row.append(el("small", "Set " + s));
+      e.wayTags[s].forEach((tag, w) => {
+        const cls = ["way"];
+        if (tag === null) cls.push("empty");
+        if (s === e.set) {
+          if (w === e.way) cls.push(e.hit ? "hitNow" : "allocNow");
+          if (e.evictedWay === w) cls.push("evictedNow");
+        }
+        const cell = el("div", "", cls.join(" "));
+        cell.append(
+          el("small", "W" + w + (tag === null ? " · empty" : "")),
+          el("b", tag === null ? "—" : "tag " + tag),
+        );
+        row.append(cell);
+      });
+      ways.append(row);
+    }
+  else
+    ways.append(
+      el("p", "The cache is empty. Apply an access to fill it."),
+    );
+  const orderWrap = by("cacheOrderWrap");
+  orderWrap.hidden = !e || e.wayTags[0].length < 2;
+  if (!orderWrap.hidden && e) {
+    const host = by("cacheOrder");
+    host.replaceChildren(el("small", "Set " + e.set + ":"));
+    e.setOrder.forEach((w, i) => {
+      if (i) host.append(el("span", "→", "orderArrow"));
+      host.append(
         el(
-          "td",
-          tag === null ? "Empty" : hex(start) + "–" + hex(start + block - 1),
+          "span",
+          "W" + w + " · tag " + e.wayTags[e.set][w],
+          "orderChip" + (i === 0 ? " next" : ""),
         ),
       );
-      return n;
-    }),
-  );
+    });
+  }
+  const cmp = by("cacheCompare");
+  cmp.replaceChildren();
+  for (const [name, cfg, tr] of [
+    ["A", cfgA, trace],
+    ["B", cfgB, traceB],
+  ] as const) {
+    const s = cacheSummary(tr, cacheAt),
+      row = el("div", "", "cmpRow");
+    row.append(
+      el("b", name),
+      el(
+        "span",
+        cacheDescribe(cfg) +
+          " — " +
+          s.hits +
+          "/" +
+          cacheAt +
+          " hits (" +
+          s.rate.toFixed(1) +
+          "%) · misses: compulsory " +
+          s.classes.compulsory +
+          ", conflict " +
+          s.classes.conflict +
+          ", capacity " +
+          s.classes.capacity,
+      ),
+    );
+    cmp.append(row);
+  }
+  let firstDiff = -1;
+  for (let i = 0; i < trace.length; i++)
+    if (trace[i].hit !== traceB[i].hit) {
+      firstDiff = i;
+      break;
+    }
+  const note = el("p", "", "cmpDiff");
+  note.textContent = !cacheAt
+    ? "Advance the access slider (or the arrow keys) to compare outcomes."
+    : firstDiff < 0
+      ? "Both configurations hit on exactly the same accesses."
+      : "First divergence at access " +
+        (firstDiff + 1) +
+        " (address 0x" +
+        hex(trace[firstDiff].address) +
+        "): A " +
+        (trace[firstDiff].hit ? "hits" : "misses") +
+        ", B " +
+        (traceB[firstDiff].hit ? "hits" : "misses") +
+        ". At the cursor, A " +
+        (e!.hit ? "hits" : "misses (" + e!.missClass + ")") +
+        " and B " +
+        (eB!.hit ? "hits" : "misses (" + eB!.missClass + ")") +
+        (e!.policyInduced
+          ? "; this miss is induced by the replacement policy."
+          : "") +
+        ".";
+  cmp.append(note);
   by("cacheLog").replaceChildren(
     ...trace
       .slice(0, cacheAt)
@@ -503,12 +653,17 @@ function updateCache(reset = false) {
           "li",
           "0x" +
             hex(a.address) +
-            " · line " +
-            a.index +
+            " · set " +
+            a.set +
             " · tag " +
             a.tag +
             " · " +
-            (a.hit ? "hit" : "miss"),
+            (a.hit
+              ? "hit"
+              : "miss (" +
+                a.missClass +
+                ")" +
+                (a.evicted === null ? "" : " · evicted tag " + a.evicted)),
         ),
       ),
   );
@@ -652,7 +807,7 @@ function tabTo(id: string) {
     id === "cpu"
       ? "Follow one instruction from its encoded word to the state it changes."
       : id === "cache"
-        ? "Change the block size and follow each address to its cache line."
+        ? "Choose geometry and replacement, then follow each address through both caches."
         : "Choose which thread runs next and inspect the shared state it leaves behind.",
   );
 }
@@ -759,7 +914,15 @@ by("downloadSource").onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(blob), 1000);
 };
-for (const id of ["block", "nLines", "accesses"])
+for (const id of [
+  "block",
+  "nLines",
+  "accesses",
+  "assoc",
+  "policy",
+  "assocB",
+  "policyB",
+])
   by(id).addEventListener(id === "block" ? "input" : "change", () =>
     updateCache(true),
   );
@@ -790,7 +953,6 @@ by("witness").onclick = () => {
 };
 document.addEventListener("keydown", (e) => {
   if (
-    tab !== "cpu" ||
     by<HTMLDialogElement>("guide").open ||
     (e.target as HTMLElement).closest("input,textarea,select,button,summary") ||
     e.ctrlKey ||
@@ -798,16 +960,45 @@ document.addEventListener("keydown", (e) => {
     e.metaKey
   )
     return;
-  if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+  if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const dir = e.key === "ArrowLeft" ? -1 : 1;
+  if (tab === "cpu") {
     e.preventDefault();
     stop();
-    seek(index + (e.key === "ArrowLeft" ? -1 : 1));
+    seek(index + dir);
+  } else if (tab === "cache") {
+    e.preventDefault();
+    cacheAt = Math.max(0, Math.min(cacheMax, cacheAt + dir));
+    updateCache();
   }
 });
 listing();
 drawCPU();
 updateCache(true);
 threadDraw();
+by("isaRef").replaceChildren(
+  ...ISA_TABLE.map((e) => {
+    const row = el("div", "", "isaRow");
+    row.append(
+      el("b", e.mnemonic),
+      el(
+        "span",
+        "opcode " +
+          (e.opcode === 15 ? "F" : String(e.opcode)) +
+          " · " +
+          e.assembly,
+      ),
+      el(
+        "span",
+        (e.registerEffects === "None." ? "" : e.registerEffects + " ") +
+          e.memoryEffects +
+          " " +
+          e.flagDetail,
+      ),
+    );
+    return row;
+  }),
+);
 function loadFragment() {
   if (!location.hash.startsWith("#program=")) return;
   try {

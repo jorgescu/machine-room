@@ -59,6 +59,33 @@ def inspect(page, url, evidence, screenshot=False):
     page.locator("#accesses").select_option("cpu")
     expect(page.locator("#cacheTotals")).to_have_text("7 hits · 1 miss")
     page.locator("#cacheCursor").press("Home");expect(page.locator("#cacheTitle")).to_have_text("Empty cache")
+    page.locator("#cacheTitle").click()
+    position=page.locator("#cachePos").text_content()
+    page.keyboard.press("ArrowRight")
+    assert page.locator("#cachePos").text_content()!=position
+    page.keyboard.press("ArrowLeft")
+    assert page.locator("#cachePos").text_content()==position
+    page.locator("#assoc").select_option("2")
+    page.locator("#policy").select_option("fifo")
+    expect(page.locator("#cacheKicker")).to_have_text("2-WAY SET-ASSOCIATIVE CACHE")
+    page.locator("#assocB").select_option("4")
+    expect(page.locator("#cacheCompare")).to_contain_text("4-way")
+    # Both configurations must remain valid when the shared line count drops.
+    page.locator("#nLines").select_option("1")
+    for selector in ("#assoc", "#assocB"):
+        expect(page.locator(selector)).to_have_value("1")
+        expect(page.locator(selector + " option:disabled")).to_have_count(2)
+    expect(page.locator("#cacheWays .way")).to_have_count(1)
+    page.locator("#nLines").select_option("2")
+    page.locator("#accesses").select_option("cycle")
+    page.locator("#block").press("Home")
+    for selector in ("#assoc", "#assocB"):
+        page.locator(selector).select_option("2")
+    page.locator("#policy").select_option("lru")
+    page.locator("#policyB").select_option("fifo")
+    expect(page.locator("#cacheCompare")).to_contain_text("LRU — 2/5 hits")
+    expect(page.locator("#cacheCompare")).to_contain_text("FIFO — 1/5 hits")
+    expect(page.locator("#cacheCompare")).to_contain_text("First divergence at access 5")
     page.locator('[data-tab="threads"]').click()
     results={}
     for mode,counter,title in [("race",1,"Schedule complete"),("mutex",2,"Schedule complete"),("deadlock",0,"Deadlock detected")]:
@@ -92,13 +119,14 @@ def inspect(page, url, evidence, screenshot=False):
     page.locator("#preset").select_option("triangle");page.locator("#play").click()
     expect(page.locator("#position")).not_to_have_text("Step 0 / 20")
     page.locator("#play").click();expect(page.locator("#play")).to_have_text("Play")
-    page.set_viewport_size({"width":390,"height":844})
-    for tab in ["cpu","cache","threads"]:
-        page.locator('[data-tab="'+tab+'"]').click()
-        assert page.evaluate("document.documentElement.scrollWidth <= 390")
+    for width in (320, 360, 390):
+        page.set_viewport_size({"width": width, "height": 844})
+        for tab in ("cpu", "cache", "threads"):
+            page.locator('[data-tab="' + tab + '"]').click()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     if url.startswith("file:"):assert not any(v.startswith(("http:","https:")) for v in requests)
     assert not errors,errors
-    result={"timestamp":datetime.now(timezone.utc).isoformat(),"fixture_frames":compared,"fixtures":len(fixtures),"all_final_memory_bytes_per_fixture":64,"rewind_before_store":True,"cache_hits_one_byte":4,"cache_hits_four_bytes":7,"thread_examples":results,"edited_program_ram31":7,"source_download_checked":True,"mobile_width":390,"javascript_errors":0,"share_fragment_roundtrip":url.startswith("http"),"offline_no_http_requests":url.startswith("file:")}
+    result={"timestamp":datetime.now(timezone.utc).isoformat(),"fixture_frames":compared,"fixtures":len(fixtures),"all_final_memory_bytes_per_fixture":64,"rewind_before_store":True,"cache_hits_one_byte":4,"cache_hits_four_bytes":7,"cache_keyboard_stepping":True,"cache_assoc_policy_controls":True,"cache_comparison_panel":True,"thread_examples":results,"edited_program_ram31":7,"source_download_checked":True,"mobile_width":390,"mobile_widths":[320,360,390],"line_count_regression":True,"javascript_errors":0,"share_fragment_roundtrip":url.startswith("http"),"offline_no_http_requests":url.startswith("file:")}
     return result
 
 
