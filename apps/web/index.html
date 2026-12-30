@@ -82,7 +82,7 @@
               <div id="map"></div>
               <p>Highlights follow this instruction’s logical routes. Cache is a separate experiment. Positions do not describe silicon or timing.</p>
               <button id="exportFrames">Export frames for Geometry Lab</button>
-              <a href="https://jorgescu.github.io/work/geometry-lab/?case=reed" target="_blank" rel="noopener">Open inspector</a>
+              <a href="/work/geometry-lab/?case=reed" target="_blank" rel="noopener">Open inspector</a>
             </details>
             <div class="liveRow">
               <span id="aluCaption"></span><strong id="aluReadout"></strong>
@@ -148,6 +148,10 @@
             <p id="mapping"></p>
           </details>
           <details>
+            <summary>Instruction set reference (generated from isa-table.ts)</summary>
+            <div id="isaRef" class="isaRef"></div>
+          </details>
+          <details>
             <summary>Execution log</summary>
             <ol id="cpuLog"></ol>
           </details>
@@ -160,6 +164,7 @@
             ><select id="accesses">
               <option value="local">Adjacent bytes</option>
               <option value="conflict">Conflicting blocks</option>
+              <option value="cycle">Cyclic 0,1,0,2,0 (policy test)</option>
               <option value="cpu">Current CPU program (full run)</option>
             </select>
           </div>
@@ -172,6 +177,21 @@
               <option>8</option>
             </select>
           </div>
+          <div class="control">
+            <label for="assoc">Associativity</label
+            ><select id="assoc">
+              <option value="1" selected>Direct-mapped</option>
+              <option value="2">2-way</option>
+              <option value="4">4-way</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="policy">Replacement</label
+            ><select id="policy">
+              <option value="lru" selected>LRU</option>
+              <option value="fifo">FIFO</option>
+            </select>
+          </div>
           <div class="control rangeBox">
             <label for="block"
               >Bytes per line <output id="blockVal">1</output></label
@@ -180,7 +200,7 @@
         </div>
         <div class="subgrid">
           <section class="scope">
-            <div class="scopeKicker">DIRECT-MAPPED CACHE</div>
+            <div class="scopeKicker" id="cacheKicker">DIRECT-MAPPED CACHE</div>
             <h2 id="cacheTitle">Address lookup</h2>
             <div class="addressParts" id="addressParts"></div>
             <p id="cacheReason"></p>
@@ -191,16 +211,14 @@
               <h2>Cache contents</h2>
               <span class="meta" id="cacheShape"></span>
             </div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Line</th>
-                  <th>Tag</th>
-                  <th>Block range</th>
-                </tr>
-              </thead>
-              <tbody id="cacheRows"></tbody>
-            </table>
+            <div id="cacheWays" class="ways" aria-label="Sets and ways"></div>
+            <div id="cacheOrderWrap" hidden>
+              <div class="sectionHead">
+                <h2>Replacement order</h2>
+                <span class="meta">next evicted first</span>
+              </div>
+              <div id="cacheOrder" class="orderRow"></div>
+            </div>
           </section>
         </div>
         <div class="scrub">
@@ -211,12 +229,41 @@
             class="state"
           ></span>
         </div>
+        <section class="card compareCard" aria-label="Configuration comparison">
+          <div class="sectionHead">
+            <h2>Compare two configurations</h2>
+            <span class="meta">same address trace · same cursor</span>
+          </div>
+          <div class="compareControls">
+            <div class="control">
+              <label for="assocB">B associativity</label
+              ><select id="assocB">
+                <option value="1" selected>Direct-mapped</option>
+                <option value="2">2-way</option>
+                <option value="4">4-way</option>
+              </select>
+            </div>
+            <div class="control">
+              <label for="policyB">B replacement</label
+              ><select id="policyB">
+                <option value="lru" selected>LRU</option>
+                <option value="fifo">FIFO</option>
+              </select>
+            </div>
+          </div>
+          <div id="cacheCompare" role="status"></div>
+        </section>
         <div class="card more">
           <details>
             <summary>Cache reference and access log</summary>
             <p>
-              Every data read and write allocates its block on a miss. Each line
-              stores one tag. Instruction fetches are excluded.
+              Every data read and write allocates its block on a miss. Each way
+              stores one tag. Instruction fetches are excluded. Miss classes
+              compare against a fully-associative LRU reference cache with the
+              same total lines: compulsory (first sight of the block),
+              conflict (the set mapping caused it) or capacity (the working set
+              exceeds the cache). LRU refreshes a way on every hit; FIFO never
+              does, so the two policies can diverge on identical traces.
             </p>
             <ol id="cacheLog"></ol>
           </details>

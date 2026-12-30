@@ -657,3 +657,154 @@ footer div {
   .control, .control select { min-width: 0; max-width: 100%; }
   #accesses { flex: 1 1 auto; width: 100%; }
 }
+.ways {
+  padding: 0.8rem 1rem 1rem;
+  display: grid;
+  gap: 0.55rem;
+}
+.setRow {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.setRow > small {
+  font: 600 0.76rem var(--mono);
+  color: var(--muted);
+  min-width: 3.4rem;
+}
+.setRow.focused > small {
+  color: var(--accent);
+}
+.way {
+  border: 1px solid #d8e1d7;
+  border-radius: 6px;
+  padding: 0.3rem 0.5rem;
+  display: grid;
+  min-width: 4.4rem;
+  background: #fbfdfa;
+}
+.way small {
+  font: 0.68rem var(--mono);
+  color: #5d7065;
+}
+.way b {
+  font: 600 0.9rem var(--mono);
+}
+.way.empty b {
+  color: #9aa89c;
+}
+.way.hitNow {
+  background: #dbf3e5;
+  border-color: #78ab92;
+}
+.way.allocNow {
+  background: #fdf3d9;
+  border-color: #d99028;
+}
+.way.evictedNow {
+  background: #fbe3e0;
+  border-color: #d08a80;
+}
+.orderRow {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0.7rem 1rem 0.9rem;
+}
+.orderRow small {
+  font: 600 0.76rem var(--mono);
+  color: var(--muted);
+}
+.orderChip {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font: 0.78rem var(--mono);
+  padding: 0.2rem 0.6rem;
+}
+.orderChip.next {
+  background: var(--dark);
+  color: #c9f8dd;
+  border-color: var(--dark);
+}
+.orderArrow {
+  color: var(--muted);
+  font: 0.8rem var(--mono);
+}
+.seq.hit {
+  border-color: #78ab92;
+  background: #e7f6ec;
+}
+.seq.miss {
+  border-color: #d08a80;
+  background: #fdeeed;
+}
+.compareCard {
+  margin: 0.9rem 0;
+  padding: 1rem 1.15rem;
+}
+.compareControls {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0 0.7rem;
+}
+.cmpRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.4rem 0.9rem;
+  font: 0.87rem/1.55 var(--mono);
+  padding: 0.4rem 0;
+  border-top: 1px solid #eef1ec;
+}
+.cmpRow b {
+  color: var(--accent);
+}
+.cmpDiff {
+  margin: 0.6rem 0 0;
+  font-size: 0.9rem;
+}
+@media (max-width: 650px) {
+  .way {
+    min-width: 3.8rem;
+    padding: 0.25rem 0.4rem;
+  }
+  .setRow > small {
+    min-width: 2.9rem;
+  }
+  .cmpRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.isaRef {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.6rem 0 0.2rem;
+}
+.isaRow {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.2rem 0.8rem;
+  border: 1px solid #e1e6df;
+  border-radius: 6px;
+  padding: 0.45rem 0.7rem;
+  font: 0.84rem/1.5 var(--mono);
+}
+.isaRow b {
+  grid-row: span 2;
+  align-self: center;
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+.isaRow span {
+  color: var(--muted);
+}
+@media (max-width: 650px) {
+  .isaRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .isaRow b {
+    grid-row: auto;
+  }
+}
